@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { useSettings } from "../settings";
 import { experience } from "../content";
-import BusinessCard, { type Section } from "../components/BusinessCard";
+import BusinessCard, { cardText, type Section } from "../components/BusinessCard";
 import Logo from "../components/Logo";
 import ProjectCards from "../desk/ProjectCards";
 import EducationCoat from "../desk/EducationCoat";
@@ -15,8 +15,8 @@ import "./desk.css";
 type View = "home" | Section | "window";
 
 const LABELS = {
-  en: { title: "Machine Learning · Mila", back: "Back to center", experience: "Experience", hint: "Flip the card" },
-  fr: { title: "Apprentissage automatique · Mila", back: "Retour au centre", experience: "Expérience", hint: "Retourne la carte" },
+  en: { title: "Machine Learning · Mila", back: "Back to center", experience: "Experience" },
+  fr: { title: "Apprentissage automatique · Mila", back: "Retour au centre", experience: "Expérience" },
 } as const;
 
 const orgLogo: Record<string, string | undefined> = {
@@ -34,6 +34,16 @@ export default function DeskPage() {
   const t = LABELS[lang];
   const cv = lang === "fr" ? "/cv-fr.pdf" : "/cv-en.pdf";
   const [view, setView] = useState<View>("home");
+  const [entering, setEntering] = useState(true);
+  const slot = useRef<HTMLDivElement>(null);
+  const previousView = useRef<View>("home");
+  useEffect(() => {
+    const previous = previousView.current;
+    previousView.current = view;
+    if (view !== "home") setEntering(false);
+    else if (previous === "window") document.querySelector<HTMLElement>(".egg-window")?.focus({ preventScroll: true });
+    else if (!entering) slot.current?.querySelector<HTMLElement>('.bc-is-flipped .bc-link[tabindex="0"], .bc-front[tabindex="0"]')?.focus({ preventScroll: true });
+  }, [view, entering]);
   const scene = useRef<HTMLAudioElement | null>(null);
   const ink = useRef<InkHandle>(null);
 
@@ -61,7 +71,7 @@ export default function DeskPage() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setView("home");
+      if (e.key === "Escape" && !e.repeat && !e.defaultPrevented) setView("home");
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -140,11 +150,22 @@ export default function DeskPage() {
       </div>
 
       {/* the card never leaves: centred at home, docked in the corner elsewhere */}
-      <div className={`card-slot${view === "home" ? "" : " is-docked"}`}>
+      <div ref={slot} {...inert(view === "window")} className={`card-slot${entering ? " entering" : ""}${view === "home" ? "" : " is-docked"}`}>
         <BusinessCard lang={lang} cvHref={cv} tilt={view === "home"} onNavigate={(s) => setView(s)} active={view === "home" || view === "window" ? null : view} />
-        <p className="desk-hint">{t.hint}</p>
       </div>
-      {view !== "home" && (
+      {view !== "window" && (
+        <nav className="desk-mobile-nav" aria-label={cardText[lang].nav}>
+          {cardText[lang].links.map(({ href, label }) => {
+            const section = href.slice(1) as Section;
+            return (
+              <button key={section} type="button" aria-current={view === section || undefined} onClick={() => setView(section)}>
+                {label}
+              </button>
+            );
+          })}
+        </nav>
+      )}
+      {view !== "home" && view !== "window" && (
         <button className="home-pill" onClick={() => setView("home")}>
           {t.back}
         </button>

@@ -71,8 +71,8 @@ export const experience = [
     org: "Radio-Canada / CBC",
     title: { en: "Data Scientist Intern", fr: "Stagiaire science des données" } as L,
     points: {
-      en: ["AI-powered indexing system unifying internal sources for semantic and keyword search across 15M+ elements."],
-      fr: ["Système d'indexation par IA unifiant des sources internes pour la recherche sémantique et par mots-clés sur 15M+ éléments."],
+      en: ["AI-powered indexing system used by 100+ employees for semantic and keyword search across 15M+ items from internal sources."],
+      fr: ["Système d’indexation par IA utilisé par plus de 100 employés pour la recherche sémantique et par mots-clés sur plus de 15 millions d’éléments issus de sources internes."],
     },
     tags: ["Azure AI Search", "Embeddings", "Airflow", "Hugging Face"],
   },
@@ -148,6 +148,16 @@ export const projects = [
       fr: "Robot de paper trading et journal de recherche pré-enregistré pour une stratégie d'ouverture intrajournalière sur le Nasdaq-100, avec résultats quotidiens publiés.",
     } as L,
     tags: ["Python", "Quant", "Backtesting"],
+  },
+  {
+    name: "Panoptes-Laplace",
+    url: "https://github.com/Mbaka11/Panoptes-Laplace",
+    image: "https://opengraph.githubassets.com/1/Mbaka11/Panoptes-Laplace",
+    desc: {
+      en: "Open-source research on what authorized personal data can reveal. The current Python prototype inspects synthetic App Privacy Report records.",
+      fr: "Projet de recherche libre sur ce que révèlent les données personnelles partagées avec consentement. Le prototype Python actuel analyse des rapports synthétiques de confidentialité des apps.",
+    } as L,
+    tags: ["Python", "Data privacy", "Research"],
   },
 ];
 

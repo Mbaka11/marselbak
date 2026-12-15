@@ -23,11 +23,11 @@ interface BusinessCardProps {
 
 const NAME = "Marsel Bakashov";
 
-const TEXT = {
+export const cardText = {
   en: {
     subtitle: "Machine Learning · Reinforcement Learning · AI Agents",
     degree: "Master's in Machine Learning — Mila",
-    hint: "Click to flip",
+    hint: "Flip the card", menuHint: "Choose a section",
     frontLabel: "Business card of Marsel Bakashov. Flip to see the sections.",
     backLabel: "Flip the card back",
     nav: "Sections",
@@ -43,7 +43,7 @@ const TEXT = {
   fr: {
     subtitle: "Apprentissage automatique · Apprentissage par renforcement · Agents IA",
     degree: "Maîtrise en apprentissage automatique — Mila",
-    hint: "Cliquez pour retourner",
+    hint: "Retourne la carte", menuHint: "Choisis une rubrique",
     frontLabel: "Carte de visite de Marsel Bakashov. Retourner pour voir les sections.",
     backLabel: "Retourner la carte",
     nav: "Sections",
@@ -82,7 +82,7 @@ const MAX_TILT_X = 7; // deg, vertical mouse movement
 const MAX_TILT_Y = 10; // deg, horizontal mouse movement
 
 export default function BusinessCard({ lang, cvHref, onNavigate, active = null, startFlipped = false, tilt = true }: BusinessCardProps) {
-  const t = TEXT[lang];
+  const t = cardText[lang];
   const { muted } = useSettings();
   const [flipped, setFlipped] = useState(startFlipped);
   useEffect(() => {
@@ -116,8 +116,8 @@ export default function BusinessCard({ lang, cvHref, onNavigate, active = null, 
   }, [setTilt]);
 
   useEffect(() => {
-    if (reducedMotion || !tilt) resetTilt();
-  }, [reducedMotion, tilt, resetTilt]);
+    if (reducedMotion || !tilt || flipped) resetTilt();
+  }, [reducedMotion, tilt, flipped, resetTilt]);
 
   useEffect(() => () => {
     if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
@@ -137,7 +137,7 @@ export default function BusinessCard({ lang, cvHref, onNavigate, active = null, 
   }, [muted]);
 
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (reducedMotion || !tilt || e.pointerType !== "mouse") return;
+    if (reducedMotion || !tilt || flipped || e.pointerType !== "mouse") return;
     const rect = e.currentTarget.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return;
     const x = (e.clientX - rect.left) / rect.width - 0.5; // -0.5..0.5
@@ -156,9 +156,17 @@ export default function BusinessCard({ lang, cvHref, onNavigate, active = null, 
   };
 
   const onBackKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === "Escape") {
+    if (e.key === "Escape" && !active && !e.repeat) {
       e.preventDefault();
       flip();
+    } else if (!e.altKey && !e.ctrlKey && !e.metaKey && e.key.startsWith("Arrow")) {
+      const links = Array.from(e.currentTarget.querySelectorAll<HTMLAnchorElement>(".bc-link"));
+      const index = links.indexOf(e.target as HTMLAnchorElement);
+      if (index < 0) return;
+      const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -2, ArrowDown: 2 }[e.key];
+      if (!delta) return;
+      e.preventDefault();
+      links[index + delta]?.focus({ preventScroll: true });
     }
   };
 
@@ -269,8 +277,8 @@ export default function BusinessCard({ lang, cvHref, onNavigate, active = null, 
           </div>
         </div>
       </div>
-      <p className="bc-hint" aria-hidden="true">
-        {t.hint}
+      <p className="desk-hint" aria-hidden="true">
+        {flipped ? t.menuHint : t.hint}
       </p>
     </div>
   );
