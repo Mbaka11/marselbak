@@ -64,3 +64,11 @@
   .view-window .world, .egg-zone canvas, .egg-shutter { transition: none; }
   .is-open .egg-caption { animation: none; opacity: 1; }
 }
+
+.egg-location {
+  position: absolute; inset: auto 0 3%; text-align: center; color: #e5dbc8;
+  z-index: 2; font: 11px Georgia, serif; letter-spacing: .22em;
+  opacity: 0; pointer-events: none; transition: opacity .8s;
+}
+.is-open .egg-location { opacity: 1; }
+.egg-zone canvas { display: block; }

@@ -1,8 +1,6 @@
 import { useEffect, useRef } from "react";
 
-const EASE = 0.14; // 0..1, how fast the light catches up with the pointer
-
-// A soft torch-light around the mouse: one fixed div with a single radial-gradient, moved via CSS vars.
+// Translate a static gradient once per frame, without repainting the viewport.
 // Mouse only (not touch), off under prefers-reduced-motion.
 export default function Flashlight() {
   const el = useRef<HTMLDivElement>(null);
@@ -14,17 +12,12 @@ export default function Flashlight() {
 
     let tx = window.innerWidth / 2;
     let ty = window.innerHeight / 2;
-    let x = tx;
-    let y = ty;
     let raf = 0;
     let shown = false;
 
     const tick = () => {
-      x += (tx - x) * EASE;
-      y += (ty - y) * EASE;
-      node.style.setProperty("--fx", `${x.toFixed(1)}px`);
-      node.style.setProperty("--fy", `${y.toFixed(1)}px`);
-      raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.5 ? requestAnimationFrame(tick) : 0;
+      node.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
+      raf = 0;
     };
     const kick = () => {
       if (!raf) raf = requestAnimationFrame(tick);
@@ -35,8 +28,6 @@ export default function Flashlight() {
       ty = e.clientY;
       if (!shown) {
         shown = true;
-        x = tx;
-        y = ty;
         node.classList.add("fl-on");
       }
       kick();

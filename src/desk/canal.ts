@@ -1,176 +1,190 @@
-/** A continuous canal. World units are metres, +z points down the waterway. */
+/** The night shift. Project an endless glass gallery in metres along +Z. */
 export function canal(canvas: HTMLCanvasElement, still: boolean) {
   const ctx = canvas.getContext("2d")!;
-  const scene = document.createElement("canvas");
-  const c = scene.getContext("2d")!;
-  const sky = document.createElement("canvas");
-  const s = sky.getContext("2d")!;
-  let w = 0, h = 0, focal = 0, frame = 0, last = 0, time = 0;
-  let x = 0, y = 0, tx = 0, ty = 0, speed = 0, distance = 0, down = false;
-  let seed = 123;
+  function surface(width: number, height: number) {
+    const layer = document.createElement("canvas");
+    layer.width = width;
+    layer.height = height;
+    return layer.getContext("2d")!;
+  }
+  const c = surface(1, 1);
+  const city = surface(2400, 1000);
+  let seed = 172;
   const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  const blocks = Array.from({ length: 120 }, () => ({
-    height: 5 + rand() ** 2 * 28, inset: rand() * 6,
-    lights: Array.from({ length: 90 }, rand),
-  }));
-
+  const sky = city.createLinearGradient(0, 0, 0, 1000);
+  sky.addColorStop(0, "#080d1b");
+  sky.addColorStop(.65, "#738699");
+  sky.addColorStop(1, "#e1b39e");
+  city.fillStyle = sky;
+  city.fillRect(0, 0, 2400, 1000);
+  for (const depth of [0, 1, 2]) {
+    for (let left = 0; left < 2400;) {
+      const width = 60 + Math.floor(rand() * 110);
+      const top = Math.floor(245 + depth * 112 + rand() * 375);
+      city.fillStyle = ["#48556a", "#253243", "#0d1622"][depth];
+      city.fillRect(left, top, width, 1000);
+      city.fillRect(left + width * .2, top - 27, width * .6, 28);
+      city.fillRect(left + width * .4, top - 90, 3, 76);
+      city.fillStyle = "#ff5347";
+      city.fillRect(left + width * .4, top - 92, 4, 4);
+      for (let row = top + 8; row < 1000; row += 15) {
+        const warm = rand() > .6;
+        for (let col = left + 5; col < left + width - 7; col += 11) {
+          city.fillStyle = rand() > .69 ? (warm ? "#ffdfa5" : "#cce4ed") : "#050d1b55";
+          city.fillRect(col, row, 7, 8);
+        }
+      }
+      left += width + Math.floor(rand() * 24);
+    }
+  }
+  const cards = ["MARSEL BAKASHOV", "POSITION VACANT", "MARSEL BAKASHOV", "POSITION VACANT"].map((name, i) => {
+    const p = surface(560, 320);
+    p.fillStyle = "#f1eadd";
+    p.fillRect(0, 0, 560, 320);
+    p.fillStyle = "#221d19";
+    p.font = "18px Georgia";
+    p.fillText("212  555  0189", 26, 38);
+    p.textAlign = "right";
+    p.fillText("FLOOR  4" + (i + 1), 534, 38);
+    p.textAlign = "center";
+    p.font = "34px Georgia";
+    p.fillText(name, 280, 155);
+    p.font = "19px Georgia";
+    p.fillText("V I C E   P R E S I D E N T", 280, 188);
+    p.fillText("PARK AVENUE    •    NEW YORK, NY", 280, 291);
+    if (i === 3) {
+      p.fillStyle = "#86172a";
+      p.fillRect(92, 142, 376, 5);
+    }
+    return p.canvas;
+  });
+  let w = 0, h = 0, f = 0, frame = 0, last = 0, time = 0;
+  let x = 0, y = 0, tx = 0, ty = 0, speed = 0, distance = 0, down = false;
   function resize() {
     const ratio = Math.min(devicePixelRatio, 2, 1600 / Math.max(canvas.clientWidth, canvas.clientHeight));
-    w = canvas.width = scene.width = sky.width = Math.max(1, Math.floor(canvas.clientWidth * ratio));
-    h = canvas.height = scene.height = sky.height = Math.max(1, Math.floor(canvas.clientHeight * ratio));
-    focal = Math.min(w * .92, h * .88);
-    seed = 817;
-    const gradient = s.createLinearGradient(0, 0, 0, h * .59);
-    ["#060e25","#14335a","#548797","#f29875"].forEach((color, i) => gradient.addColorStop(i / 3, color));
-    s.fillStyle = gradient;
-    s.fillRect(0, 0, w, h);
-    for (let i = 0; i < w; i++) {
-      s.fillStyle = "rgba(215,248,255," + rand() * .8 + ")";
-      s.fillRect(rand() * w, rand() * h * .48, rand() * 1.7, 1.4);
-    }
-    const mx = w * .5, my = h * .325, radius = Math.min(w * .145, h * .103);
-    const glow = s.createRadialGradient(mx,my,radius,mx,my,radius*3.4);
-    glow.addColorStop(0,"#ffb27399");
-    glow.addColorStop(1,"#ff866000");
-    s.fillStyle = glow;
-    s.fillRect(0,0,w,h);
-    const moon = s.createLinearGradient(0,my-radius,0,my+radius);
-    moon.addColorStop(0,"#fffae2");
-    moon.addColorStop(1,"#ffab71");
-    s.fillStyle = moon;
-    s.beginPath();
-    s.arc(mx,my,radius,0,Math.PI*2);
-    s.fill();
-    for(let i=0;i<140;i++) {
-      s.fillStyle = "#7e485410";
-      s.beginPath();
-      const angle = rand()*6.28, r = Math.sqrt(rand())*radius*.91;
-      s.arc(mx+Math.cos(angle)*r,my+Math.sin(angle)*r,rand()*radius*.09,0,6.29);
-      s.fill();
-    }
-    for(let i=0;i<90;i++) {
-      s.fillStyle = "#30456526";
-      s.fillRect(rand()*w, h*(.36+rand()*.18),rand()*w*.25, rand()*h*.006);
-    }
-    for(let i=0;i<180;i++) {
-      s.fillStyle = "#35425d66";
-      s.fillRect(rand()*w,h*(.48+rand()*.11),w*rand()*.028,h*.24);
-    }
+    w = canvas.width = c.canvas.width = Math.max(1, Math.floor(canvas.clientWidth * ratio));
+    h = canvas.height = c.canvas.height = Math.max(1, Math.floor(canvas.clientHeight * ratio));
+    f = Math.min(h, Math.max(w * .77, h * .62));
     draw();
   }
 
   function draw() {
-    const horizon = h * (.555 + y*.04);
-    const eye = 2.5 - y*.8;
-    const cx = w * (.5 + x*.045);
-    c.drawImage(sky,0,0);
-    // Project the quays and buildings back to front. Each block has a
-    // street-facing wall and a receding facade along the canal.
-    const start = Math.floor(distance / 9);
-    for(let i=start+19;i>=start;i--) {
-      const near = Math.max(.2,i*9-distance), far = i*9+9-distance;
-      const a = focal/near, b = focal/far;
-      for(const side of [-1,1]) {
-        const block = blocks[(i*2+(side+1)/2)%blocks.length];
-        const u = 7 + block.inset - x*side*3.8;
-        if (u*b>w*.56) continue;
-        c.save();
-        c.translate(cx,horizon);
-        c.scale(side,1);
-        const fog = Math.min(1,near/180);
-        const shade = (l:number) => `rgb(${8+l+fog*102},${14+l+fog*99},${29+l+fog*104})`;
-        function face(left:number, top:number, base:number, color:string) {
-          c.fillStyle=color;
-          c.beginPath();
-          c.moveTo(left*b,(eye-top)*b);
-          c.lineTo(left*a,(eye-top)*a);
-          c.lineTo(left*a,(eye-base)*a);
-          c.lineTo(left*b,(eye-base)*b);
-          c.closePath();
-          c.fill();
+    if (h < 2) return;
+    const horizon = Math.round(h * (.51 + y * .065));
+    const cx = w * .5 + x * w * .045;
+    const shift = x * 1.25;
+    const tile = h * 1.56;
+    c.fillStyle = "#101724";
+    c.fillRect(0, 0, w, h);
+    for (let left = (cx - shift * 12) % tile - tile; left < w; left += tile)
+      c.drawImage(city.canvas, left, horizon - h * .65, tile + 1, h * .65);
+    c.save();
+    c.translate(cx, horizon);
+    function quad(color: string, a: number, b: number, l: number, r: number, top: number, bottom: number) {
+      c.fillStyle = color;
+      c.beginPath();
+      c.moveTo((l - shift) * a, top * a);
+      c.lineTo((r - shift) * a, bottom * a);
+      c.lineTo((r - shift) * b, bottom * b);
+      c.lineTo((l - shift) * b, top * b);
+      c.closePath();
+      c.fill();
+    }
+    const near = Math.max(w, h) * 2;
+    quad("#282930", near, 0, -2.6, 2.6, -1.85, -1.85);
+    for (const side of [-1, 1]) {
+      const u = side * 2.6;
+      quad("#09122055", near, 0, u, u, -1.85, .05);
+      quad("#101016", near, 0, u, u, -1.85, -1.61);
+      quad("#c5ad83", near, 0, u, u, -1.63, -1.61);
+      quad("#090c11", near, 0, u, u, -.19, -.15);
+      quad("#15151a", near, 0, side * .62, side * 2.58, -1.85, -1.85);
+      quad("#ccb38c", near, 0, side * 2.2, side * 2.24, -1.85, -1.85);
+    }
+    // Draw each bay from its true depth so no near-plane edges cross the viewer.
+    const start = Math.floor(distance / 4);
+    for (let i = start + 24; i >= start; i--) {
+      const z = i * 4 - distance;
+      const k = f / (z + 4);
+      if (k > near) continue;
+      for (const side of [-1, 1]) {
+        const u = side * 2.6 - shift;
+        c.fillStyle = "#080b10";
+        c.fillRect(u * k - .12 * k, -1.86 * k, .24 * k, 1.87 * k);
+        c.fillStyle = "#928573";
+        c.fillRect(u * k - side * .11 * k, -1.85 * k, .014 * k, 1.85 * k);
+        c.fillStyle = "#080d18";
+        if (z + 2 > .1) {
+          const mid = f / (z + 2);
+          c.fillRect(u * mid, -1.85 * mid, .035 * mid, 1.86 * mid);
         }
-        const edge = 6-x*side*3.8;
-        c.fillStyle = shade(18);
-        c.beginPath();
-        c.moveTo(edge*b,(eye-.6)*b);
-        c.lineTo(edge*a,(eye-.6)*a);
-        c.lineTo(w,(eye-.6)*a);
-        c.lineTo(w,(eye-.6)*b-1);
-        c.closePath();
-        c.fill();
-        face(edge,.6,0,shade(1));
-        const height = block.height;
-        face(u,height,.6,shade(10));
-        c.fillStyle = shade(0);
-        c.fillRect(u*a,(eye-height)*a,w,(height-.6)*a);
-        c.fillRect((u+2)*a,(eye-height-1)*a,3*a,a*1.1);
-        c.fillRect((u+3)*a,(eye-height-3)*a,.05*a,3*a);
-        face(u-.12,height,height-.22,shade(0));
-        for(let floor=0;floor*3+3<height;floor++) {
-          const top=eye-3.1-floor*3;
-          for(let j=0;j<5;j++) {
-            const light = block.lights[floor*5+j];
-            c.fillStyle = light>.84 ? "#ffcb87" : light>.73 ? "#8cd5df" : shade(3);
-            c.globalAlpha=1-fog*.85;
-            const k=focal/(near+1+j*1.65);
-            c.fillRect(k*u,top*k,-k*k*u*.77/focal,1.5*k);
-            if(near>1) c.fillRect((u+1+j*1.8)*a,top*a,a*.94,1.5*a);
-          }
-        }
-        c.globalAlpha=1;
-        const lamp = (6.4-x*side*3.8)*b;
-        c.fillStyle=shade(0);
-        c.fillRect(lamp,(eye-3.5)*b,.085*b,3*b);
-        c.fillStyle="#ffdf95";
-        c.fillRect(lamp-.09*b,(eye-3.75)*b,.26*b,.45*b);
-        const halo=c.createRadialGradient(lamp,(eye-3.5)*b,0,lamp,(eye-3.5)*b,b*2);
-        halo.addColorStop(0,"#ffb253ad");
-        halo.addColorStop(.38,"#ff9a392d");
-        halo.addColorStop(1,"#ff801000");
-        c.fillStyle=halo;
-        c.fillRect(lamp-b*2,(eye-5.5)*b,b*4,b*4);
-        c.restore();
       }
+      // Clip the entire light once its far edge has passed the camera.
+      if (z + 3.2 <= .1) continue;
+      const a = f / Math.max(.1, z + .8), b = f / (z + 3.2);
+      quad("#070911", a, b, -.55, .55, -1.85, -1.85);
+      const red = i % 7 === 2;
+      if (i <= start + 6) {
+        c.shadowColor = red ? "#ff1937" : "#fff6db99";
+        c.shadowBlur = Math.min(45, k * .22);
+      }
+      quad(red ? "#ef3748" : "#fff6df", a, b, -.46, .46, -1.84, -1.84);
+      c.shadowBlur = 0;
     }
-    // Mirror the view in uneven horizontal strips, keeping the quay edges intact.
-    ctx.drawImage(scene,0,0);
+    c.restore();
+    ctx.drawImage(c.canvas, 0, 0);
     ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(cx,horizon);
-    ctx.lineTo(cx-(6+x*3.8)*(h-horizon)/eye,h);
-    ctx.lineTo(cx+(6-x*3.8)*(h-horizon)/eye,h);
-    ctx.closePath();
-    ctx.clip();
-    for(let row=0;row<h-horizon;row+=2) {
-      const wave = Math.sin(row*.52+time*2)+Math.sin(row*3.75-time*3);
-      const dx = wave*row*.035;
-      ctx.drawImage(scene,0,horizon-row+wave*row*.037,w,3,dx,horizon+row,w,3);
-    }
-    ctx.fillStyle="#00162666";
-    ctx.fillRect(0,horizon,w,h);
+    ctx.translate(0, horizon);
+    ctx.scale(1, -1);
+    ctx.drawImage(c.canvas, 0, 0, w, horizon, 0, -Math.max(horizon, h - horizon), w, Math.max(horizon, h - horizon));
     ctx.restore();
-    seed=172;
-    for(let i=0;i<150;i++) {
-      const z = 1+(rand()*65+65-distance%65)%65, k=focal/z;
-      const px=cx+(rand()*16-8-x*3.8)*k;
-      const py=horizon+(eye-rand()*9+Math.sin(i+time)*.32)*k;
-      ctx.fillStyle="rgba(255,224,155,"+(.45+.35*Math.sin(i+time*2))+")";
-      ctx.beginPath();
-      ctx.arc(px,py,Math.min(5,k*.04),0,6.29);
-      ctx.fill();
+    const floor = ctx.createLinearGradient(0, horizon, 0, h);
+    floor.addColorStop(0, "#060a11d9");
+    floor.addColorStop(1, "#10101977");
+    ctx.fillStyle = floor;
+    ctx.fillRect(0, horizon, w, h);
+    ctx.strokeStyle = "#bfb9aa44";
+    ctx.beginPath();
+    for (let j = -3; j <= 3; j++) {
+      ctx.moveTo(cx, horizon);
+      ctx.lineTo(cx + (j * .85 - shift) * (h - horizon) / 1.85, h);
+    }
+    for (let j = 1; j < 22; j++) {
+      const row = horizon + 1.85 * f / (j * 2 - distance % 2);
+      ctx.moveTo(cx - (2.6 + shift) * (row - horizon) / 1.85, row);
+      ctx.lineTo(cx + (2.6 - shift) * (row - horizon) / 1.85, row);
+    }
+    ctx.stroke();
+    // A succession of appointment cards drifts past at eye level.
+    const first = Math.floor(distance / 5);
+    for (let i = first + 7; i >= first; i--) {
+      const z = i * 5 + 4 - distance;
+      if (z < .15) continue;
+      const k = f / z;
+      const angle = time * .7 + i * 2.3;
+      ctx.save();
+      ctx.translate(cx + k * ((i % 2 ? -.65 : .65) + .31 * Math.sin(angle) - shift),
+        horizon + k * (.36 * Math.cos(angle) + .08));
+      ctx.rotate(.32 * Math.sin(angle + 1));
+      ctx.transform(1, .13 * Math.cos(angle), 0, .8 + .2 * Math.cos(angle), 0, 0);
+      ctx.globalAlpha = Math.min(1, z - .15, 4 / z + .25);
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(cards[i % cards.length], -.46 * k, -.263 * k, .92 * k, .526 * k);
+      ctx.restore();
     }
   }
 
   function tick(now:number) {
     frame=requestAnimationFrame(tick);
-    if(now-last<1000/45) return;
+    if(now-last<1000/60 - 1) return;
     const dt=Math.min(.08,(now-last)/1000);
     last=now;
     time+=dt;
-    speed+=((down?14:1.6)-speed)*dt*3;
+    speed+=((down?8:1.05)-speed)*dt*3;
     distance+=speed*dt;
-    x+=(tx-x)*dt*4;
-    y+=(ty-y)*dt*4;
+    const follow = 1 - Math.exp(-12 * dt);
+    x += (tx - x) * follow;
+    y += (ty - y) * follow;
     draw();
   }
   function move(e:PointerEvent) {
@@ -191,4 +205,3 @@ export function canal(canvas: HTMLCanvasElement, still: boolean) {
     canvas.onpointermove=canvas.onpointerdown=canvas.onlostpointercapture=null;
   };
 }
-

@@ -80,7 +80,7 @@ export default function DeskPage() {
   return (
     <div className={`desk view-${view}`}>
       <audio ref={scene} src="/audio/scene.mp3" preload="auto" loop />
-      <LightFX />
+      <LightFX paused={view === "window"} />
       <StreetEgg active={view === "home"} lang={lang} onOpen={() => setView("window")} />
 
       <div className="world">

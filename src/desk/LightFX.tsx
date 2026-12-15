@@ -4,7 +4,7 @@ import "./lightFx.css";
 // Soft window light from the left: a slow breathing beam, a few dust motes
 // drifting inside it, and a very light parallax with the pointer.
 // Pure decoration: pointer-events none, off with prefers-reduced-motion.
-export default function LightFX() {
+export default function LightFX({ paused }: { paused: boolean }) {
   const root = useRef<HTMLDivElement | null>(null);
   const cv = useRef<HTMLCanvasElement | null>(null);
 
@@ -13,7 +13,7 @@ export default function LightFX() {
     const c = cv.current;
     if (!el || !c) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (reduce.matches) return;
+    if (paused || reduce.matches) return;
     const ctx = c.getContext("2d");
     if (!ctx) return;
 
@@ -55,6 +55,7 @@ export default function LightFX() {
     let visible = !document.hidden;
     const onVis = () => {
       visible = !document.hidden;
+      cancelAnimationFrame(raf);
       if (visible) {
         last = performance.now();
         raf = requestAnimationFrame(tick);
@@ -64,16 +65,19 @@ export default function LightFX() {
 
     function tick(t: number) {
       if (!visible) return;
+      raf = requestAnimationFrame(tick);
+      if (t - last < 1000 / 30 - 1) return;
       const dt = Math.min(0.05, (t - last) / 1000);
       last = t;
       // slow breathing (a cloud passing) and light parallax
       const breath = 0.5 + 0.5 * Math.sin(t / 5200) * Math.sin(t / 8300 + 1);
-      sx += (mx - sx) * 0.03;
-      sy += (my - sy) * 0.03;
+      sx += (mx - sx) * 0.14;
+      sy += (my - sy) * 0.14;
       el!.style.setProperty("--lf-breath", breath.toFixed(3));
       el!.style.setProperty("--lf-sx", ((sx - 0.5) * 24).toFixed(2) + "px");
       el!.style.setProperty("--lf-sy", ((sy - 0.5) * 14).toFixed(2) + "px");
 
+      if (!w || !h) return;
       ctx!.clearRect(0, 0, w, h);
       for (const m of motes) {
         m.x += m.vx * dt;
@@ -93,7 +97,6 @@ export default function LightFX() {
         ctx!.arc(px, py, m.r, 0, 6.2832);
         ctx!.fill();
       }
-      raf = requestAnimationFrame(tick);
     }
     raf = requestAnimationFrame(tick);
 
@@ -103,7 +106,7 @@ export default function LightFX() {
       window.removeEventListener("pointermove", onMove);
       document.removeEventListener("visibilitychange", onVis);
     };
-  }, []);
+  }, [paused]);
 
   return (
     <div className="lf-root" ref={root} aria-hidden>

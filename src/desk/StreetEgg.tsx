@@ -97,6 +97,7 @@ export function StreetWindow({ active, lang, onClose }: Props & { active: boolea
     <div className={`egg-zone ${open ? "is-open" : ""}`} role="dialog" aria-label={T[lang].window}>
       <canvas ref={canvas} aria-label={hint} />
       <div className="egg-shutter" />
+      <span className="egg-location">PARK AVENUE &nbsp; / &nbsp; 23:58 &nbsp; / &nbsp; 1988</span>
       <span className="egg-caption">{hint}</span>
       <button ref={close} type="button" className="egg-close" onClick={onClose} aria-label={T[lang].close}>✕</button>
     </div>

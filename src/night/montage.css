@@ -1,6 +1,6 @@
 /* Night page: montage strip. Prefix mt- */
 .mt-root {
-  position: relative; z-index: 2; max-width: 900px; min-height: 100vh; margin: 0 auto; padding: 60px 20px;
+  position: relative; z-index: 2; max-width: 1060px; min-height: 100vh; margin: 0 auto; padding: 60px 20px;
   display: flex; flex-direction: column; justify-content: center; scroll-snap-align: start; scroll-snap-stop: always;
 }
 .mt-heading {
@@ -9,31 +9,24 @@
   opacity: 0; transform: translateY(40px); transition: opacity 0.9s, transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .mt-intro { margin: 0 0 26px; font-size: 13px; line-height: 1.5; color: rgba(255,255,255,0.7); opacity: 0; transition: opacity 0.9s 0.2s; }
-.mt-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 18px 8px; align-items: start; }
+.mt-grid { display: grid; grid-template-columns: var(--mt-columns); gap: 22px 12px; align-items: start; }
 .mt-item {
   margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0;
   opacity: 0; transform: translateY(20px);
   transition: opacity 0.7s calc(var(--i) * 90ms), transform 0.7s calc(var(--i) * 90ms), box-shadow 0.3s;
 }
 .mt-item video {
-  display: block; width: 100%; aspect-ratio: var(--ar); object-fit: cover; background: #05070a;
-  border-radius: 10px; border: 1px solid rgba(255,255,255,0.2); box-sizing: border-box;
+  display: block; width: 100%; aspect-ratio: var(--ar); object-fit: contain; background: #05070a;
+  border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); box-sizing: border-box;
   transition: border-color 0.3s, box-shadow 0.3s;
 }
-.mt-item figcaption { font-size: 11px; letter-spacing: 1px; color: rgba(255,255,255,0.65); text-align: center; }
-.mt-film { grid-column: span 8; }
-.mt-led, .mt-clinic { grid-column: span 2; }
-.mt-training { grid-column: span 6; width: 100%; max-width: 250px; justify-self: center; }
+.mt-item figcaption { font-size: 11px; line-height: 1.4; letter-spacing: 0.5px; color: rgba(255,255,255,0.65); text-align: center; }
 .mt-root.in .mt-heading, .mt-root.in .mt-intro, .mt-root.in .mt-item { opacity: 1; transform: none; }
 .mt-root.in .mt-item:hover video { border-color: rgba(255,255,255,0.6); box-shadow: 0 0 25px rgba(255,255,255,0.15); }
 
-@media (max-width: 700px) {
+@media (max-width: 760px) {
   .mt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .mt-film { grid-column: 1 / -1; }
-  .mt-led, .mt-clinic, .mt-training { grid-column: span 1; }
-}
-@media (max-width: 520px) {
-  .mt-training { grid-column: 1 / -1; }
+  .mt-item:first-child { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mt-heading, .mt-intro, .mt-item { transition: none; }

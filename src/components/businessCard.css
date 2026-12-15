@@ -49,8 +49,12 @@
   --bc-ry: 0deg;
   transform-style: preserve-3d;
   transform: rotateX(var(--bc-rx)) rotateY(var(--bc-ry));
-  transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: transform 0.14s ease-out;
   will-change: transform;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bc-stage:hover .bc-tilt { transition: none; }
 }
 
 /* Flip layer */
@@ -59,7 +63,7 @@
   width: 100%;
   aspect-ratio: 3.5 / 2;
   transform-style: preserve-3d;
-  transition: transform 0.8s cubic-bezier(0.45, 0.05, 0.2, 1);
+  transition: transform 0.46s cubic-bezier(0.22, 0.55, 0.24, 1);
 }
 
 .bc-card.bc-is-flipped {
