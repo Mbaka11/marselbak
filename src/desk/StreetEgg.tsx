@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense } from "react";
 import "./streetEgg.css";
 
 const T = {
@@ -6,11 +6,7 @@ const T = {
   fr: { window: "Fenêtre", close: "Fermer" },
 } as const;
 
-const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-// Camera-tilt timing (keep in sync with streetEgg.css)
-const TILT_MS = 1450;
-
+const NightWalk = lazy(() => import("./manhattan/NightWalk"));
 
 type Props = { lang: "en" | "fr" };
 
@@ -23,7 +19,9 @@ export default function StreetEgg({ active, lang, onOpen }: Props & { active: bo
       type="button"
       className="egg-window"
       aria-label={t.window}
+      title={lang === "fr" ? "Explorer Manhattan · 1988" : "Explore Manhattan · 1988"}
       onClick={onOpen}
+      aria-haspopup="dialog"
     >
       <svg className="egg-svg" viewBox="0 0 48 68" aria-hidden="true">
         <defs>
@@ -66,40 +64,11 @@ export default function StreetEgg({ active, lang, onOpen }: Props & { active: bo
     </button>
   );
 }
-export function StreetWindow({ active, lang, onClose }: Props & { active: boolean; onClose: () => void }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const close = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
-  const still = reduced();
-  useEffect(() => {
-    if (!active) {
-      setOpen(false);
-      return;
-    }
-    close.current?.focus({ preventScroll: true });
-    let dispose: (() => void) | undefined;
-    let cancelled = false;
-    import("./canal").then(({ canal }) => {
-      if (!cancelled && canvas.current) dispose = canal(canvas.current, still);
-    });
-    const timer = window.setTimeout(() => setOpen(true), still ? 0 : TILT_MS);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-      dispose?.();
-    };
-  }, [active, still]);
 
-  const hint = lang === "fr"
-    ? "Glissez pour regarder" + (still ? "" : "  ·  Maintenez pour accélérer")
-    : "Drag to look around" + (still ? "" : "  ·  Hold to accelerate");
+export function StreetWindow({ lang, onClose, onDiscover }: Props & { onClose: () => void; onDiscover: () => void }) {
   return (
-    <div className={`egg-zone ${open ? "is-open" : ""}`} role="dialog" aria-label={T[lang].window}>
-      <canvas ref={canvas} aria-label={hint} />
-      <div className="egg-shutter" />
-      <span className="egg-location">PARK AVENUE &nbsp; / &nbsp; 23:58 &nbsp; / &nbsp; 1988</span>
-      <span className="egg-caption">{hint}</span>
-      <button ref={close} type="button" className="egg-close" onClick={onClose} aria-label={T[lang].close}>✕</button>
-    </div>
+    <Suspense fallback={<button className="egg-wait" onClick={onClose}>{T[lang].close} ×</button>}>
+      <NightWalk lang={lang} onClose={onClose} onDiscover={onDiscover} />
+    </Suspense>
   );
 }

@@ -34,6 +34,7 @@ export default function DeskPage() {
   const t = LABELS[lang];
   const cv = lang === "fr" ? "/cv-fr.pdf" : "/cv-en.pdf";
   const [view, setView] = useState<View>("home");
+  const [reserved, setReserved] = useState(false);
   const [entering, setEntering] = useState(true);
   const slot = useRef<HTMLDivElement>(null);
   const previousView = useRef<View>("home");
@@ -82,6 +83,16 @@ export default function DeskPage() {
       <audio ref={scene} src="/audio/scene.mp3" preload="auto" loop />
       <LightFX paused={view === "window"} />
       <StreetEgg active={view === "home"} lang={lang} onOpen={() => setView("window")} />
+      {view === "window" && (
+        <StreetWindow lang={lang} onClose={() => setView("home")} onDiscover={() => setReserved(true)} />
+      )}
+      {view === "home" && reserved && (
+        <button type="button" className="egg-reservation" onClick={() => setView("window")}>
+          <b>Dorsia</b>
+          <span>M. Bakashov · 20:30</span>
+          <small>{lang === "fr" ? "Réservation confirmée" : "Reservation confirmed"}</small>
+        </button>
+      )}
 
       <div className="world">
         <div className="table" aria-hidden />
@@ -143,10 +154,6 @@ export default function DeskPage() {
           <ContactBlood lang={lang} />
         </div>
 
-        {/* far up: the window (Easter egg) */}
-        <div className="zone zone-window" {...inert(view !== "window")}>
-          <StreetWindow active={view === "window"} lang={lang} onClose={() => setView("home")} />
-        </div>
       </div>
 
       {/* the card never leaves: centred at home, docked in the corner elsewhere */}

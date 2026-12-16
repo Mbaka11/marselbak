@@ -7,7 +7,7 @@ let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let noise: AudioBuffer | null = null;
 
-function audio(): { ctx: AudioContext; master: GainNode; noise: AudioBuffer } | null {
+export function audio(): { ctx: AudioContext; master: GainNode; noise: AudioBuffer } | null {
   try {
     if (!ctx) {
       const AC: typeof AudioContext | undefined =
