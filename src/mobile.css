@@ -19,7 +19,7 @@
     min-height: 480px;
   }
 
-  .desk.view-home .card-slot {
+  .desk:is(.view-home, .view-window) .card-slot {
     top: calc((100% - var(--mobile-desk-nav)) / 2 + 31px);
   }
 

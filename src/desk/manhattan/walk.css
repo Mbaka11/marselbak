@@ -6,6 +6,22 @@ html:has(.mw[open]) {overflow:hidden}
   --gold:#f6dca6;
 }
 .mw::backdrop {background:#090914}
+.mw-skyline {display:none}
+@media (prefers-reduced-motion:no-preference) {
+  .mw-from-window::backdrop {animation:mw-dim .62s both}
+  .mw-from-window .mw-load {background:#0c0d17;isolation:isolate}
+  .mw-skyline {
+    display:block;position:absolute;z-index:-1;
+    width:max(100vw,160dvh);height:max(100dvh,62.5vw);
+    background:url("/desk/midtown.jpg") center / cover;
+  }
+  .mw-from-window .mw-load::before {
+    content:"";position:absolute;inset:0;background:#0708118a;animation:mw-dim .35s .58s both;
+  }
+  .mw-from-window .mw-load > :not(.mw-skyline) {position:relative;animation:mw-dim .35s .58s both}
+  .mw-from-window .mw-top {animation:mw-dim .25s .5s both}
+}
+@keyframes mw-dim {from{opacity:0}to{opacity:1}}
 .mw .mw-world[hidden] {display:none}
 .mw:has(.mw-world[hidden]), .mw .mw-load {
   background:linear-gradient(#0e10227a,#080817b0),url("/desk/midtown.jpg") center / cover #0c0d17;

@@ -7,7 +7,7 @@ import Encounter from "./Encounter";
 import "./walk.css";
 
 type Lang="en"|"fr";
-type Props = {lang: Lang; onClose:()=>void; onDiscover:()=>void};
+type Props = {lang: Lang; origin: DOMRect|null; onClose:()=>void; onDiscover:()=>void};
 type Mode = "loading"|"street"|"map"|"offline"|Place;
 
 function Directory({lang,visited,player,choose,back,offline}:{
@@ -65,7 +65,26 @@ function Thumbstick({move}:{move:(x:number,y:number)=>void}){
     onLostPointerCapture={e=>{e.currentTarget.style.removeProperty("--stick");move(0,0)}}><i/></div>
 }
 
-export default function NightWalk({lang,onClose,onDiscover}:Props) {
+// Match the glass's crop while expanding it into the top layer. A uniform
+// scale preserves the skyline even on a tall phone in portrait orientation.
+function throughWindow(el:HTMLDialogElement, origin:DOMRect) {
+  const w=el.clientWidth, h=el.clientHeight;
+  const skyline=el.querySelector<HTMLElement>(".mw-skyline")!;
+  const scale=Math.max(origin.width/skyline.offsetWidth,origin.height/skyline.offsetHeight);
+  const x=origin.left+(origin.width-w)/2;
+  const y=origin.top+(origin.height-h)/2;
+  const options={duration:620,easing:"cubic-bezier(.33,.05,.19,1)"};
+  skyline.animate([
+    {transform:`translate(${x}px,${y}px) scale(${scale})`},
+    {transform:"translate(0,0) scale(1)"}
+  ],options);
+  return el.animate([
+    {clipPath:`inset(${origin.top}px ${w-origin.right}px ${h-origin.bottom}px ${origin.left}px)`},
+    {clipPath:"inset(0px 0px 0px 0px)"}
+  ],options);
+}
+
+export default function NightWalk({lang,origin,onClose,onDiscover}:Props) {
   const fr=lang==="fr";
   const {muted,setMuted}=useSettings();
   const dialog=useRef<HTMLDialogElement>(null);
@@ -107,6 +126,8 @@ export default function NightWalk({lang,onClose,onDiscover}:Props) {
   useEffect(()=>{
     const el=dialog.current!;
     el.showModal();
+    const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const zoom=origin && !still ? throughWindow(el,origin) : null;
     const canvas=surface.current!;
     let active=true;
     function fallback(){
@@ -117,22 +138,24 @@ export default function NightWalk({lang,onClose,onDiscover}:Props) {
     }
     // Wait for the dialog to paint before doing work on its WebGL context.
     const frame=requestAnimationFrame(()=>{
-      if (!window.WebGL2RenderingContext) {fallback();return}
-      import("./walk").then(({walk})=>{
+      const ready=zoom?.finished.catch(()=>{});
+      if (!window.WebGL2RenderingContext) {void Promise.resolve(ready).then(fallback);return}
+      Promise.all([import("./walk"),ready]).then(([{walk}])=>{
         if(!active)return;
         game.current=walk(canvas,{enter,prompt:setNear,guide:setGuide,moved:()=>setMoved(true),step:()=>sound.current?.step(),lost:fallback},
-          matchMedia("(prefers-reduced-motion: reduce)").matches);
+          still);
         setMode("street");
       }).catch(error=>{console.error("Midtown",error);fallback()});
     });
     return ()=>{
       active=false;
+      zoom?.cancel();
       cancelAnimationFrame(frame);
       game.current?.dispose();
       game.current=undefined;
       el.close();
     };
-  },[]);
+  },[origin]);
 
   useEffect(()=>{
     game.current?.pause(!playing);
@@ -146,7 +169,7 @@ export default function NightWalk({lang,onClose,onDiscover}:Props) {
     game.current?.travel(s);
   };
 
-  return <dialog ref={dialog} className="mw" aria-label="Manhattan 1988" lang={lang}
+  return <dialog ref={dialog} className={origin?"mw mw-from-window":"mw"} aria-label="Manhattan 1988" lang={lang}
     onClickCapture={e=>{
       const button=(e.target as Element).closest("button");
       if(button)sound.current?.press(button.dataset.foley??"click");
@@ -164,7 +187,10 @@ export default function NightWalk({lang,onClose,onDiscover}:Props) {
     }}>
     <canvas ref={surface} className="mw-world" tabIndex={-1} hidden={offline}
       aria-label={fr?"Explorer Manhattan avec les flèches. M pour le plan.":"Explore Manhattan with arrow keys. M for map."}/>
-    {mode==="loading" && <div className="mw-load" role="status"><small>NEW YORK CITY &nbsp; · &nbsp; 1988</small><b>Manhattan</b><i/></div>}
+    {mode==="loading" && <div className="mw-load" role="status">
+      {origin && <div className="mw-skyline" aria-hidden="true" />}
+      <small>NEW YORK CITY &nbsp; · &nbsp; 1988</small><b>Manhattan</b><i/>
+    </div>}
     {(playing||mode==="loading") && <>
       <div className="mw-top">
         <button className="mw-round" onClick={onClose} title={fr?"Retour au bureau":"Return to desk"} aria-label={fr?"Retour au bureau":"Return to desk"}>

@@ -34,6 +34,8 @@ export default function DeskPage() {
   const t = LABELS[lang];
   const cv = lang === "fr" ? "/cv-fr.pdf" : "/cv-en.pdf";
   const [view, setView] = useState<View>("home");
+  const home = view === "home" || view === "window";
+  const windowOrigin = useRef<DOMRect | null>(null);
   const [reserved, setReserved] = useState(false);
   const [entering, setEntering] = useState(true);
   const slot = useRef<HTMLDivElement>(null);
@@ -82,12 +84,15 @@ export default function DeskPage() {
     <div className={`desk view-${view}`}>
       <audio ref={scene} src="/audio/scene.mp3" preload="auto" loop />
       <LightFX paused={view === "window"} />
-      <StreetEgg active={view === "home"} lang={lang} onOpen={() => setView("window")} />
+      {home && <StreetEgg lang={lang} onOpen={pane => {
+        windowOrigin.current = pane.getBoundingClientRect();
+        setView("window");
+      }} />}
       {view === "window" && (
-        <StreetWindow lang={lang} onClose={() => setView("home")} onDiscover={() => setReserved(true)} />
+        <StreetWindow lang={lang} origin={windowOrigin.current} onClose={() => setView("home")} onDiscover={() => setReserved(true)} />
       )}
       {view === "home" && reserved && (
-        <button type="button" className="egg-reservation" onClick={() => setView("window")}>
+        <button type="button" className="egg-reservation" onClick={() => { windowOrigin.current = null; setView("window"); }}>
           <b>Dorsia</b>
           <span>M. Bakashov · 20:30</span>
           <small>{lang === "fr" ? "Réservation confirmée" : "Reservation confirmed"}</small>
@@ -157,22 +162,20 @@ export default function DeskPage() {
       </div>
 
       {/* the card never leaves: centred at home, docked in the corner elsewhere */}
-      <div ref={slot} {...inert(view === "window")} className={`card-slot${entering ? " entering" : ""}${view === "home" ? "" : " is-docked"}`}>
-        <BusinessCard lang={lang} cvHref={cv} tilt={view === "home"} onNavigate={(s) => setView(s)} active={view === "home" || view === "window" ? null : view} />
+      <div ref={slot} {...inert(view === "window")} className={`card-slot${entering ? " entering" : ""}${home ? "" : " is-docked"}`}>
+        <BusinessCard lang={lang} cvHref={cv} tilt={view === "home"} onNavigate={(s) => setView(s)} active={home ? null : view} />
       </div>
-      {view !== "window" && (
-        <nav className="desk-mobile-nav" aria-label={cardText[lang].nav}>
-          {cardText[lang].links.map(({ href, label }) => {
-            const section = href.slice(1) as Section;
-            return (
-              <button key={section} type="button" aria-current={view === section || undefined} onClick={() => setView(section)}>
-                {label}
-              </button>
-            );
-          })}
-        </nav>
-      )}
-      {view !== "home" && view !== "window" && (
+      <nav {...inert(view === "window")} className="desk-mobile-nav" aria-label={cardText[lang].nav}>
+        {cardText[lang].links.map(({ href, label }) => {
+          const section = href.slice(1) as Section;
+          return (
+            <button key={section} type="button" aria-current={view === section || undefined} onClick={() => setView(section)}>
+              {label}
+            </button>
+          );
+        })}
+      </nav>
+      {!home && (
         <button className="home-pill" onClick={() => setView("home")}>
           {t.back}
         </button>

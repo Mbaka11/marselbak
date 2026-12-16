@@ -1,16 +1,39 @@
-/* Street Easter egg. Prefix egg- */
-
-/* ---- the discreet trigger: a small dark window with a warm light behind the blinds ---- */
-.egg-window {
-  position: fixed; left: 16px; top: 64px; z-index: 30; width: 46px; height: 65px; padding: 0;
-  border: 0; background: none; cursor: pointer; opacity: 0.8;
-  filter: drop-shadow(0 6px 8px rgba(40, 30, 20, 0.4));
-  transform: rotate(-2deg); transition: opacity 0.4s, transform 0.4s, filter 0.4s;
+/* Slatted sunlight across the day desk gives way to the cool light of the street. */
+.egg-spill {
+  --reveal: 0;
+  position: absolute;
+  left: -2%;
+  top: clamp(74px, 13vh, 124px);
+  width: clamp(220px, 32vw, 500px);
+  height: min(56vh, 540px);
+  pointer-events: none;
+  z-index: 19;
+  transform-origin: left top;
+  transform: skewX(32deg) rotate(-6deg);
+  mask-image: linear-gradient(90deg, transparent, black 12% 79%, transparent), linear-gradient(transparent, black 9%, transparent 96%);
+  mask-composite: intersect;
 }
-.egg-svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.egg-window:hover, .egg-window:focus-visible {
-  opacity: 1; outline: none; transform: rotate(0deg) scale(1.08);
-  filter: drop-shadow(0 8px 12px rgba(40, 30, 20, 0.45)) drop-shadow(0 0 10px rgba(255, 170, 80, 0.55));
+.egg-spill::before, .egg-spill::after {content:"";position:absolute;inset:0}
+.egg-spill::before {
+  background: repeating-linear-gradient(180deg, #512d1d24 0 16px, #fff5cf61 20px 31px, #512d1d24 36px);
+  transform-origin: center top;
+  transform: scaleY(calc(1 - var(--reveal)*.69));
+  opacity: calc(1 - var(--reveal));
+  filter: blur(3px);
+}
+.egg-spill::after {
+  background:linear-gradient(106deg,#41538352,#9f576539 50%,#5787a949);
+  opacity:var(--reveal);
+}
+.view-window .vb-cord {opacity:0}
+@media (max-width: 760px) {
+  .egg-spill {width:39vw; height:36vh; top:clamp(49px,9vh,85px)}
+  .desk .nameplate {
+    left:auto;right:max(3%, calc((62% - 260px) / 2));top:clamp(12px,2vh,23px);transform:none;
+    width:min(55%,260px);padding:9px 4px;
+  }
+  .desk .np-name {font-size:clamp(13px,3.9vw,18px);letter-spacing:.1em}
+  .desk .np-title {font-size:clamp(10px,2.7vw,13px);letter-spacing:.04em}
 }
 
 .egg-wait {position:absolute;z-index:31;top:24px;left:16px;background:#100d17;color:#fff;padding:12px;cursor:pointer}
@@ -24,11 +47,13 @@
 .egg-reservation span {font:13px/1.5 Georgia,serif;white-space:nowrap}
 .egg-reservation small {font:9px monospace;text-transform:uppercase;letter-spacing:.1em}
 @media(max-width:900px){
-  .egg-window {top:58px;left:10px;width:34px;height:48px}
   .egg-reservation {bottom:calc(var(--mobile-desk-nav,0px) + 3px);padding:9px 18px}
 }
 @media(max-height:710px) {
-  .egg-reservation {left:auto;right:12px;top:16px;bottom:auto;transform:rotate(3deg);padding:10px 14px}
+  .egg-reservation {padding:10px 14px}
   .egg-reservation b {font-size:18px}
   .egg-reservation small {display:none}
+}
+@media(max-height:710px) and (min-width:761px) {
+  .egg-reservation {left:auto;right:12px;top:16px;bottom:auto;transform:rotate(3deg)}
 }
